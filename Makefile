@@ -1,0 +1,59 @@
+.DEFAULT_GOAL := build
+SHELL := /bin/bash
+
+.PHONY: build test test-build docs comments lint lint-fix format install install-tools publish publish-local publish-check
+
+install-tools:
+	go install github.com/botforge-pro/time-limit@v0.1.0
+	python3 -m pip install --quiet --upgrade git+https://github.com/botforge-pro/commentcensor.git
+
+comments:
+	commentcensor .
+
+TIME_LIMIT ?= $(shell go env GOPATH)/bin/time-limit
+TEST_CLASS = $(subst /,.,$(patsubst src/test/kotlin/%.kt,%,$(TEST)))
+
+test:
+	$(TIME_LIMIT) 560 $(MAKE) --no-print-directory test-run
+
+.PHONY: test-run
+test-run:
+	./gradlew test --rerun $(if $(TEST),--tests "$(TEST_CLASS)")
+
+test-build:
+	./gradlew compileTestKotlin
+
+docs:
+	./gradlew dokkaGeneratePublicationHtml
+
+lint: comments
+	./gradlew ktlintCheck
+	mkdir -p build
+	set -o pipefail; ./gradlew detektMain --rerun detektTest --rerun 2>&1 | tee build/detekt.log
+	! grep "compiler errors found during analysis" build/detekt.log
+
+lint-fix:
+	./gradlew ktlintFormat
+
+format: lint-fix
+
+install:
+	$(MAKE) install-tools
+	./gradlew --version
+
+build: lint test-build test docs
+	./gradlew assemble
+
+publish:
+	@test -n "$(CI)" || { echo "publish runs in the release workflow, not locally" >&2; exit 1; }
+	./gradlew publishAndReleaseToMavenCentral
+
+publish-local:
+	./gradlew publishToMavenLocal -PunsignedLocalPublish
+
+publish-check:
+	./gradlew publishToMavenLocal
+
+.PHONY: release
+release:
+	gh workflow run release.yml --ref main -f version=$(shell awk '/^## [0-9]/{print $$2; exit}' CHANGELOG.md)
