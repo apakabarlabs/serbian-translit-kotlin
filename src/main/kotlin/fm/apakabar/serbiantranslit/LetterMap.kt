@@ -17,5 +17,17 @@ internal class LetterMap(
             }
         }
 
+    fun forSpeech(
+        char: Char,
+        uppercase: Boolean,
+    ): String {
+        val latin = mapping[char.lowercase()] ?: return char.toString()
+        return when {
+            !char.isUpperCase() -> latin
+            uppercase -> latin.uppercase()
+            else -> CasePattern.TITLE.apply(latin)
+        }
+    }
+
     fun convert(word: String): String = sequences.replace(word) { mapping.getValue(it.value) }
 }

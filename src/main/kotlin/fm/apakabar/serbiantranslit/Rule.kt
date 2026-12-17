@@ -21,6 +21,19 @@ internal class Rule(
         }
     }
 
+    fun forSpeech(text: String): String {
+        val input = Normalizer.normalize(text, Normalizer.Form.NFC)
+        val latin =
+            words.replace(input) { match ->
+                val uppercase = CasePattern.detect(match.value) == CasePattern.UPPER
+                val decomposed = Normalizer.normalize(match.value, Normalizer.Form.NFD)
+                buildString {
+                    decomposed.forEach { append(letters.forSpeech(it, uppercase)) }
+                }
+            }
+        return Normalizer.normalize(latin, Normalizer.Form.NFC)
+    }
+
     private fun convert(word: String): String {
         if (word.none(Char::isLetter) || word.any { it in data.nonNativeLetters } || isRoman(word)) {
             return word

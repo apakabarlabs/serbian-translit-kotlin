@@ -29,7 +29,14 @@ check(CNR.toCyr("śever") == "с́евер")
 check(CNR.toLat("З́еница") == "Źenica")
 ```
 
-## Behaviour
+## Speech comparison (0.5.0 and later)
+
+Use `SRP.toLatForSpeech("Каже „Ћао!”")` to get `Kaže „Ćao!”` for comparison
+with a Latin-script transcript. This converts Serbian Cyrillic throughout
+the text, including links, email addresses, hashtags, mentions and mixed-case
+words. Keep the original for display and for opening links.
+
+## Standard conversion
 
 - Both converters handle `lj`, `nj` and `dž` before single letters.
   Word case determines whether `Њ` becomes `Nj` or `NJ`.
@@ -45,7 +52,7 @@ check(CNR.toLat("З́еница") == "Źenica")
 
 ## Differences from Swift
 
-Kotlin exposes `SRP` and `CNR` as objects with the same four calls as the
+Kotlin exposes `SRP` and `CNR` as objects with the same calls as the
 [Swift port](https://github.com/apakabarlabs/serbian-translit-swift).
 The JVM implementation counts Unicode code points for the mixed-case length
 check. Swift counts grapheme clusters, so combining marks can affect that check.

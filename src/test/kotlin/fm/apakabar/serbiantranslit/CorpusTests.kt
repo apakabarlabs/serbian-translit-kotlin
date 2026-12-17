@@ -12,6 +12,7 @@ import kotlin.test.assertTrue
 @Serializable
 private data class Corpus(
     val tests: List<Section>,
+    val speech: List<Example>,
 )
 
 @Serializable
@@ -37,9 +38,18 @@ class CorpusTests {
             ("cnr-cyrl" to "cnr-latn") to CNR::toLat,
         )
 
+    private val corpus = Yaml.decodeFromString(serializer<Corpus>(), resource("tests.yaml").decodeToString())
+
+    @TestFactory
+    fun serbianSpeech(): List<DynamicTest> =
+        corpus.speech.mapIndexed { index, example ->
+            DynamicTest.dynamicTest("Serbian speech #${index + 1}") {
+                assertEquals(example.want, SRP.toLatForSpeech(example.text), example.text)
+            }
+        }
+
     @TestFactory
     fun conversions(): List<DynamicTest> {
-        val corpus = Yaml.decodeFromString(serializer<Corpus>(), resource("tests.yaml").decodeToString())
         assertEquals(routes.keys, corpus.tests.map { it.source to it.target }.toSet())
         return corpus.tests.flatMap { section ->
             val convert = routes.getValue(section.source to section.target)
