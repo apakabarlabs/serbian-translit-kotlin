@@ -8,14 +8,48 @@ Conversion runs offline.
 
 ## Install
 
-Add Maven Central to your repositories and the library to your Gradle dependencies.
 The library targets JVM 17.
+
+Every version is published to GitHub Packages. Maven Central gets the latest version once
+a month, so a new version may not be there yet.
+
+In `settings.gradle.kts`:
+
+```kotlin
+dependencyResolutionManagement {
+    repositories {
+        mavenCentral()
+        maven("https://maven.pkg.github.com/apakabarlabs/serbian-translit-kotlin") {
+            credentials {
+                username = providers.gradleProperty("gpr.user")
+                    .orElse(providers.environmentVariable("GITHUB_ACTOR")).orNull
+                password = providers.gradleProperty("gpr.key")
+                    .orElse(providers.environmentVariable("GITHUB_TOKEN")).orNull
+            }
+            content { includeModule("fm.apakabar", "serbian-translit-kotlin") }
+        }
+    }
+}
+```
+
+In the module's `build.gradle.kts`:
 
 ```kotlin
 dependencies {
-    implementation("fm.apakabar:serbian-translit-kotlin:0.4.0")
+    implementation("fm.apakabar:serbian-translit-kotlin:0.5.0")
 }
 ```
+
+GitHub Packages asks for a token even for a public package:
+
+- On your machine, create a
+  [personal access token (classic)](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)
+  with the `read:packages` scope, and set `gpr.user` to your GitHub login and `gpr.key` to
+  the token in `~/.gradle/gradle.properties`.
+- In GitHub Actions, give the job `packages: read` and pass `${{ github.token }}` to the
+  Gradle step as `GITHUB_TOKEN`.
+
+A version that is on Maven Central needs only `mavenCentral()` and no token.
 
 ## Convert text
 
@@ -65,6 +99,12 @@ with network access. The suite runs the
 and compares both the examples and the
 [conversion rules](https://github.com/apakabarlabs/serbian-translit-python/blob/main/serbian_translit/data/rules.yaml)
 byte for byte with the Python repository.
+
+## Publishing
+
+Every version is published to GitHub Packages by the [Release workflow](https://github.com/apakabarlabs/serbian-translit-kotlin/actions/workflows/release.yml).
+Once a month the [Maven Central workflow](https://github.com/apakabarlabs/serbian-translit-kotlin/actions/workflows/maven-central.yml)
+publishes a released version there, built from its tag.
 
 ## Lines of code
 
